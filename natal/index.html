@@ -38,11 +38,13 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 .loja-topo{display:flex;align-items:flex-end;gap:12px;margin-top:-34px}
 .loja-logo{width:76px;height:76px;border-radius:50%;background:var(--rosa);border:3px solid var(--white);box-shadow:0 2px 10px rgba(0,0,0,.12);padding:10px;flex:none}
 .loja-logo img{width:100%;height:100%;object-fit:contain}
-.loja h1{font-size:1.3rem;font-weight:800;color:var(--ink-strong);margin:12px 0 2px;line-height:1.2}
+.loja h1{font-size:1.3rem;font-weight:800;color:var(--ink-strong);margin:12px 0 0;line-height:1.2}
+.loja-sub{font-size:.95rem;font-weight:700;color:var(--red);margin:0 0 6px}
 .loja-info{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.84rem;color:var(--gray)}
 .loja-info b{color:var(--green);font-weight:700}
 .aviso{margin:12px 16px 0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:.84rem;color:var(--ink);display:flex;gap:10px;align-items:flex-start}
 .aviso .ico{font-size:1.1rem;line-height:1.2}
+.aviso[hidden]{display:none}
 .aviso.fechado{background:var(--red-bg);color:var(--red-dark);font-weight:700}
 
 /* ---------- abas de categoria ---------- */
@@ -173,7 +175,8 @@ input,textarea{font:inherit;color:var(--ink-strong)}
   <div class="capa" role="img" aria-label="Cookietones de Natal"></div>
   <header class="loja">
     <div class="loja-topo"><div class="loja-logo"><img src="img/logo.png" alt="Holy Cook"></div></div>
-    <h1 id="loja-nome">Natal da Holy</h1>
+    <h1 id="loja-nome">Holy Cook</h1>
+    <div class="loja-sub">Cardápio para encomendas de Natal</div>
     <div class="loja-info" id="loja-info"></div>
   </header>
   <div class="aviso" id="aviso"></div>
@@ -285,15 +288,15 @@ const desdeSacola = () => st.sacola.map(l => ITENS[l.id].desde).filter(Boolean).
 /* ---------- topo ---------- */
 function renderLoja(){
   const L = LOJA;
-  document.title = `Natal da Holy · ${L.nome}`;
-  $('#loja-nome').textContent = `Holy Cook ${L.nome} · Natal`;
+  document.title = `Holy Cook ${L.nome} · Encomendas de Natal`;
+  $('#loja-nome').textContent = `Holy Cook ${L.nome}`;
   $('#loja-info').innerHTML = FECHADO
     ? `<span>Encomendas encerradas</span><span>•</span><span>${esc(L.end)}</span>`
-    : `<b>Encomendas até ${curto(ULTIMO_DIA_ENCOMENDA)}</b><span>•</span><span>Retirada ou entrega</span><span>•</span><span>Seg a sáb, 13h às 18h</span>`;
-  $('#aviso').className = 'aviso' + (FECHADO ? ' fechado' : '');
+    : `<b>Encomendas até ${curto(ULTIMO_DIA_ENCOMENDA)}</b><span>•</span><span>Somente retirada</span><span>•</span><span>Sinal de 30% no PIX</span>`;
+  $('#aviso').className = 'aviso fechado'; $('#aviso').hidden = !FECHADO;
   $('#aviso').innerHTML = FECHADO
     ? `<span class="ico">🎄</span><span>As encomendas de Natal encerraram em ${curto(ULTIMO_DIA_ENCOMENDA)}. Vem pra loja: o que estiver pronto é seu, por ordem de chegada.</span>`
-    : `<span class="ico">🎄</span><span>Monte seu pedido, escolha a data e pague <b>30% de sinal no PIX</b>. No final, é só mandar o pedido e o comprovante no nosso WhatsApp.</span>`;
+    : '';
   $('#rodape').innerHTML = `<b>Holy Cook ${esc(L.nome)}</b><br>${esc(L.end)}<br>WhatsApp ${esc(L.zapTxt)} · <a href="https://instagram.com/${L.insta}" target="_blank" rel="noopener">@${L.insta}</a><br><a href="${L.cardapio}">Ver o cardápio completo da loja</a><br><br>Itens de Natal por tempo limitado, enquanto durarem. Preços sujeitos a alteração.`;
 }
 /* ---------- cardápio ---------- */
@@ -361,8 +364,7 @@ function abrirProduto(id){
     </div>
     ${it.soLoja
       ? `<div class="info-loja">Feita na hora, só para comprar na loja.${cat.extra ? ` ${esc(cat.extra.txt)} ${esc(cat.extra.preco)}.` : ''}</div>`
-      : `${it.desde && HOJE < it.desde ? `<div class="info-loja">📅 Chega na loja em ${curto(it.desde)}: dá para encomendar agora para retirar ou receber a partir dessa data.</div>` : ''}
-         ${cat.extra ? `<div class="info-loja">${esc(cat.extra.txt)}: ${esc(cat.extra.preco)}.</div>` : ''}
+      : `${cat.extra ? `<div class="info-loja">${esc(cat.extra.txt)}: ${esc(cat.extra.preco)}.</div>` : ''}
          <div class="bloco-tit">Alguma observação?<small>Opcional</small></div>
          <div class="obs"><textarea id="prod-obs" maxlength="140" placeholder="Ex.: é para presente"></textarea></div>`}`;
   const pe = $('#prod-pe');
@@ -428,7 +430,7 @@ function renderSacola(){
   const pix = L.pix.chave
     ? `<div class="pix"><b>PIX da loja</b>${L.pix.titular ? `<div style="color:var(--gray);font-size:.82rem;margin-top:2px">${esc(L.pix.titular)}</div>` : ''}
          <div class="chave"><code id="pix-chave">${esc(L.pix.chave)}</code><button type="button" id="copiar">Copiar</button></div></div>`
-    : `<div class="pix"><b>PIX da loja</b><p style="margin:4px 0 0;color:var(--gray)">A chave PIX chega pelo WhatsApp assim que você mandar o pedido.</p></div>`;
+    : '';
 
   corpo.innerHTML = `
     <div class="sec">
@@ -444,32 +446,17 @@ function renderSacola(){
       <button class="mais" data-fechar2>Adicionar mais itens</button>
     </div>
 
-    <div class="sec" id="s-modo">
-      <h4>Como você quer receber?</h4>
-      <div class="opcoes">
-        <button type="button" class="opcao ${st.modo==='retirada'?'on':''}" data-modo="retirada"><b>Retirar na loja</b><small>${esc(L.end)}</small></button>
-        <button type="button" class="opcao ${st.modo==='entrega'?'on':''}" data-modo="entrega"><b>Receber em casa</b><small>Taxa calculada pela loja no WhatsApp</small></button>
-      </div>
-      <div class="erro-msg">Escolha retirada ou entrega.</div>
-      ${st.modo === 'entrega' ? `
-        <div style="margin-top:14px">
-          <label class="campo" id="c-rua"><span>Rua e número</span><input data-k="rua" value="${esc(st.rua)}" autocomplete="street-address" placeholder="Ex.: Rua das Flores, 120"></label>
-          <div class="duas">
-            <label class="campo" id="c-bairro"><span>Bairro</span><input data-k="bairro" value="${esc(st.bairro)}"></label>
-            <label class="campo" id="c-cep"><span>CEP</span><input data-k="cep" value="${esc(st.cep)}" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label>
-          </div>
-          <label class="campo"><span>Complemento (opcional)</span><input data-k="compl" value="${esc(st.compl)}" placeholder="Apto, bloco, referência"></label>
-        </div>` : ''}
+    <div class="sec">
+      <h4>Retirada na loja</h4>
+      <div style="font-size:.9rem;color:var(--gray)">${esc(L.end)}</div>
     </div>
 
     <div class="sec" id="s-data">
-      <h4>Para quando?</h4>
+      <h4>Quando você vai retirar?</h4>
       <div class="chips" id="chips-data">${datasDisponiveis().map(d => {
         const [w, dm] = fmtData(d).split(', ');
         return `<button type="button" class="chip ${st.data===d?'on':''}" data-data="${d}" ${desde && d < desde ? 'disabled' : ''}><small>${w}</small><b>${dm}</b></button>`; }).join('')}</div>
-      ${desde && HOJE < desde ? `<p class="dica">Tem item na sacola que só chega em ${curto(desde)}, por isso as datas antes disso estão bloqueadas.</p>` : ''}
       <div class="chips" style="margin-top:12px">${FAIXAS.map(f => `<button type="button" class="chip faixa ${st.faixa===f?'on':''}" data-faixa="${f}">${f}</button>`).join('')}</div>
-      <p class="dica">Segunda a sábado. A gente combina uma faixa de horário, não uma hora exata.</p>
       <div class="erro-msg">Escolha o dia e a faixa de horário.</div>
     </div>
 
@@ -480,24 +467,15 @@ function renderSacola(){
     </div>
 
     <div class="sec">
-      <h4>Resumo de valores</h4>
+      <h4>Resumo</h4>
       <div class="resumo">
         <div><span>Produtos</span><span>${brl(sub)}</span></div>
-        ${st.modo === 'entrega' ? `<div><span>Taxa de entrega</span><span>a combinar</span></div>` : ''}
-        <div class="total"><span>Total</span><span>${brl(sub)}${st.modo === 'entrega' ? ' + taxa' : ''}</span></div>
+        <div class="total"><span>Total</span><span>${brl(sub)}</span></div>
       </div>
       <div class="sinal">
         <div class="v"><span>Sinal de 30% no PIX</span><span>${brl(sinal)}</span></div>
-        <p>O restante (${brl(sub - sinal)}${st.modo === 'entrega' ? ' + taxa de entrega' : ''}) você paga ${st.modo === 'entrega' ? 'até o dia anterior à entrega' : 'na retirada'}.</p>
       </div>
       ${pix}
-      <ol class="passos">${L.pix.chave ? `
-        <li>Pague o sinal de ${brl(sinal)} no PIX.</li>
-        <li>Toque em <b>Enviar pedido no WhatsApp</b> e mande a mensagem.</li>` : `
-        <li>Toque em <b>Enviar pedido no WhatsApp</b> e mande a mensagem.</li>
-        <li>A loja te passa o PIX: pague o sinal de ${brl(sinal)}.</li>`}
-        <li>Mande o comprovante na mesma conversa. Seu pedido só é confirmado depois que a loja conferir o PIX.</li>
-      </ol>
     </div>`;
 
   const pe = $('#sac-pe');
@@ -513,7 +491,6 @@ sac.addEventListener('click', e => {
   const top = sac.scrollTop;
   if (t.dataset.menos !== undefined){ const l = st.sacola[+t.dataset.menos]; l.q--; if (l.q <= 0) st.sacola.splice(+t.dataset.menos, 1); }
   else if (t.dataset.mais !== undefined){ st.sacola[+t.dataset.mais].q++; }
-  else if (t.dataset.modo){ st.modo = t.dataset.modo; }
   else if (t.dataset.data){ st.data = t.dataset.data; }
   else if (t.dataset.faixa){ st.faixa = t.dataset.faixa; }
   else if (t.hasAttribute('data-fechar2')){ fechar(); return; }
@@ -529,8 +506,6 @@ function enviar(){
   const L = LOJA;
   const faltas = [];
   const marca = (sel, ok) => { const el = $(sel); el?.classList.toggle('erro', !ok); if (!ok) faltas.push(el); };
-  marca('#s-modo', !!st.modo);
-  if (st.modo === 'entrega'){ marca('#c-rua', st.rua.trim().length > 3); marca('#c-bairro', !!st.bairro.trim()); marca('#c-cep', st.cep.replace(/\D/g,'').length === 8); }
   marca('#s-data', !!st.data && !!st.faixa);
   marca('#c-nome', st.nome.trim().length > 2);
   marca('#c-fone', st.fone.replace(/\D/g,'').length >= 10);
@@ -543,14 +518,11 @@ function enviar(){
     `🎄 *Pedido de Natal · Holy Cook ${L.nome}*`, '',
     `*Nome:* ${st.nome.trim()}`,
     `*WhatsApp:* ${st.fone.trim()}`,
-    st.modo === 'entrega'
-      ? `*Entrega:* ${st.rua.trim()}${st.compl.trim() ? `, ${st.compl.trim()}` : ''} · ${st.bairro.trim()} · CEP ${st.cep.trim()}`
-      : `*Retirada na loja*`,
-    `*Data:* ${fmtData(st.data)} · *Faixa:* ${st.faixa}`, '',
+    `*Retirada na loja:* ${fmtData(st.data)} · *Faixa:* ${st.faixa}`, '',
     `*Itens:*`, ...linhas, '',
-    `*Total dos produtos:* ${brl(sub)}${st.modo === 'entrega' ? ' + taxa de entrega' : ''}`,
+    `*Total:* ${brl(sub)}`,
     `*Sinal (30%):* ${brl(sinal)}`, '',
-    L.pix.chave ? 'Segue o comprovante do PIX 👇' : 'Me passa o PIX para eu pagar o sinal? 😊'
+    'Segue o comprovante do sinal 👇'
   ].join('\n');
   window.open(`https://wa.me/${L.zap}?text=${encodeURIComponent(msg)}`, '_blank');
 }
