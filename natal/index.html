@@ -39,7 +39,8 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 .loja-logo{width:76px;height:76px;border-radius:50%;background:var(--rosa);border:3px solid var(--white);box-shadow:0 2px 10px rgba(0,0,0,.12);padding:10px;flex:none}
 .loja-logo img{width:100%;height:100%;object-fit:contain}
 .loja h1{font-size:1.3rem;font-weight:800;color:var(--ink-strong);margin:12px 0 0;line-height:1.2}
-.loja-sub{font-size:.95rem;font-weight:700;color:var(--red);margin:0 0 6px}
+.loja-sub{font-size:.95rem;font-weight:700;color:var(--red);margin:0 0 8px}
+.prazo{display:inline-block;background:var(--red);color:#fff;font-weight:800;font-size:.9rem;border-radius:8px;padding:6px 12px;margin:0 0 10px}
 .loja-info{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.84rem;color:var(--gray)}
 .loja-info b{color:var(--green);font-weight:700}
 .aviso{margin:12px 16px 0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:.84rem;color:var(--ink);display:flex;gap:10px;align-items:flex-start}
@@ -176,7 +177,8 @@ input,textarea{font:inherit;color:var(--ink-strong)}
   <header class="loja">
     <div class="loja-topo"><div class="loja-logo"><img src="img/logo.png" alt="Holy Cook"></div></div>
     <h1 id="loja-nome">Holy Cook</h1>
-    <div class="loja-sub">Cardápio para encomendas de Natal</div>
+    <div class="loja-sub">Cardápio de encomendas de Natal</div>
+    <div class="prazo" id="prazo">Prazo final: 14/12, segunda-feira</div>
     <div class="loja-info" id="loja-info"></div>
   </header>
   <div class="aviso" id="aviso"></div>
@@ -284,12 +286,12 @@ function renderLoja(){
   $('#loja-nome').textContent = `Holy Cook ${L.nome}`;
   $('#loja-info').innerHTML = FECHADO
     ? `<span>Encomendas encerradas</span><span>•</span><span>${esc(L.end)}</span>`
-    : `<b>Encomendas até ${curto(ULTIMO_DIA_ENCOMENDA)}</b><span>•</span><span>Somente retirada</span><span>•</span><span>Sinal de 30% no PIX</span>`;
-  $('#aviso').className = 'aviso fechado'; $('#aviso').hidden = !FECHADO;
+    : `<span>Somente retirada</span><span>•</span><span>Sinal de 30% no PIX</span>`;
+  $('#prazo').hidden = FECHADO; $('#aviso').className = 'aviso fechado'; $('#aviso').hidden = !FECHADO;
   $('#aviso').innerHTML = FECHADO
     ? `<span class="ico">🎄</span><span>As encomendas de Natal encerraram em ${curto(ULTIMO_DIA_ENCOMENDA)}. Vem pra loja: o que estiver pronto é seu, por ordem de chegada.</span>`
     : '';
-  $('#rodape').innerHTML = `<b>Holy Cook ${esc(L.nome)}</b><br>${esc(L.end)}<br>WhatsApp ${esc(L.zapTxt)} · <a href="https://instagram.com/${L.insta}" target="_blank" rel="noopener">@${L.insta}</a><br><a href="${L.cardapio}">Ver o cardápio completo da loja</a><br><br>Itens de Natal por tempo limitado, enquanto durarem. Preços sujeitos a alteração.`;
+  $('#rodape').innerHTML = `<b>Holy Cook ${esc(L.nome)}</b><br>${esc(L.end)}<br>WhatsApp ${esc(L.zapTxt)} · <a href="https://instagram.com/${L.insta}" target="_blank" rel="noopener">@${L.insta}</a><br><br>Itens de Natal por tempo limitado, enquanto durarem. Preços sujeitos a alteração.`;
 }
 /* ---------- cardápio ---------- */
 function precoLinha(it){
