@@ -156,10 +156,20 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 .sinal{margin-top:12px;border-radius:10px;background:var(--green-bg);padding:12px 14px}
 .sinal .v{display:flex;justify-content:space-between;align-items:baseline;color:var(--green);font-weight:800;font-size:1.05rem}
 .sinal p{margin:6px 0 0;font-size:.84rem;color:var(--ink)}
-.pix{margin-top:12px;border:1px dashed #BDBDBD;border-radius:10px;padding:12px 14px;font-size:.88rem}
-.pix .chave{display:flex;gap:8px;align-items:center;margin-top:8px}
-.pix code{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--bg);border-radius:6px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:.85rem;color:var(--ink-strong)}
-.pix button{border:1px solid var(--red);color:var(--red);background:var(--white);border-radius:8px;padding:8px 12px;font-weight:800;font-size:.82rem}
+.pag{padding:24px 16px;text-align:center}
+.pag .rot{font-size:.9rem;color:var(--gray);font-weight:700}
+.pag .valor{font-size:2rem;font-weight:800;color:var(--ink-strong);margin:2px 0 16px}
+.pag .qr{width:232px;height:232px;margin:0 auto;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pag .qr img{width:100%;height:100%;image-rendering:pixelated}
+.pag .qr-txt{font-size:.84rem;color:var(--gray);margin:10px 0 18px}
+.copiar{width:100%;height:48px;border:1.5px solid var(--red);border-radius:8px;background:var(--white);color:var(--red);font-weight:800;font-size:.95rem}
+.copiar.ok{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.pag .titular{margin-top:16px;font-size:.84rem;color:var(--gray)}
+.opc{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.opc input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+.opc span{flex:1;font-weight:700;color:var(--ink-strong);font-size:.92rem}
+.opc small{display:block;font-weight:600;color:var(--gray);font-size:.8rem}
+.opc b{font-weight:700;font-size:.9rem;white-space:nowrap}
 .passos{margin:12px 0 0;padding-left:20px;font-size:.84rem;color:var(--gray)}
 .passos li{margin-bottom:3px}
 .btn-zap{background:#25D366}
@@ -202,13 +212,14 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 
 <!-- sacola -->
 <section class="folha cheia" id="folha-sacola" role="dialog" aria-modal="true" aria-label="Sacola">
-  <div class="sac-topo"><button class="fechar" data-fechar aria-label="Voltar">‹</button><h3>Sacola</h3><button class="limpar" id="limpar">Limpar</button></div>
+  <div class="sac-topo"><button class="fechar" id="voltar" aria-label="Voltar">‹</button><h3 id="sac-tit">Sacola</h3><button class="limpar" id="limpar">Limpar</button></div>
   <div class="folha-corpo" id="sac-corpo"></div>
   <div class="folha-pe" id="sac-pe"></div>
 </section>
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 /* =====================================================================
    CONFIGURAÇÃO — é aqui que muda loja, PIX, datas e preços.
@@ -216,15 +227,16 @@ input,textarea{font:inherit;color:var(--ink-strong)}
    ===================================================================== */
 const LOJA = { nome:'Paulínia', end:'Av. José Paulino, 1615, Sala A · Pq. Irmãos Pedroso', zap:'5519990072339', zapTxt:'(19) 99007-2339',
                insta:'holycook.paulinia', cardapio:'https://holycampinas.github.io/cardapio-holy-cook-paulinia/',
-               pix:{ chave:'', titular:'' } };
+               pix:{ chave:'', nome:'', cidade:'Paulinia' } };   // chave PIX + nome do recebedor como está no banco
 const SINAL = 0.30;
 const INICIO_VENDAS = '2026-11-27';
 const ULTIMO_DIA_ENCOMENDA = '2026-12-14';   // depois disso, só o que estiver na loja
 const ULTIMA_DATA_ENTREGA = '2026-12-24';
-const FAIXAS = ['13h–14h','14h–15h','15h–16h','16h–17h','17h–18h'];   // seg a sáb
+const FAIXAS = ['15h–16h','16h–17h','17h–18h'];   // seg a sáb; a loja fecha às 18h
+const EMBALAGEM = 7.00;   // embalagem de presente, por unidade (só nas categorias com presente:true)
 
 const MENU = [
-  { id:'cookietone', titulo:'Cookietone', sub:'Massa de cookie com sabor de panetone e muuuito recheio. De 180 a 200 g.',
+  { id:'cookietone', presente:true, titulo:'Cookietone', sub:'Massa de cookie com sabor de panetone e muuuito recheio. De 180 a 200 g.',
     itens:[
       {id:'ct-brig', nome:'Cookietone Brigadeiro', foto:'cookietone-brigadeiro', preco:25.90, desc:'Massa de cookie com sabor de panetone recheada de brigadeiro. De 180 a 200 g.'},
       {id:'ct-red', nome:'Cookietone Red Velvet', foto:'cookietone-red-velvet', preco:25.90, desc:'Massa red velvet com sabor de panetone e frutas vermelhas. De 180 a 200 g.'},
@@ -242,7 +254,7 @@ const MENU = [
       {id:'tg-limao', nome:'Torta Limão com Blueberry', foto:'torta-limao', preco:169.90, rotulo:'Inteira',
        desc:'Geleia de blueberry feita na Holy com ganache de limão siciliano, finalizada com suspiros.'}
     ]},
-  { id:'chocotone', titulo:'Chocotone Inteiro', sub:'Massa de panetone com pedaços de cookie e muuuito recheio. Cerca de 900 g.',
+  { id:'chocotone', presente:true, titulo:'Chocotone Inteiro', sub:'Massa de panetone com pedaços de cookie e muuuito recheio. Cerca de 900 g.',
     itens:[
       {id:'ch-trad', nome:'Chocotone Tradicional', foto:'chocotone-tradicional', preco:59.90, desc:'Massa de panetone com pedaços de cookie. Cerca de 900 g.'},
       {id:'ch-brig', nome:'Chocotone Brigadeiro de Panela', foto:'chocotone-brigadeiro', preco:79.90, desc:'Massa de panetone com pedaços de cookie e recheio de brigadeiro de panela. Cerca de 900 g.'},
@@ -259,7 +271,7 @@ const MENU = [
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const brl = v => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const ITENS = Object.fromEntries(MENU.flatMap(c => c.itens.map(i => [i.id, i])));
+const ITENS = Object.fromEntries(MENU.flatMap(c => c.itens.map(i => [i.id, Object.assign(i, {presente: !!c.presente})])));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const SEM = ['dom','seg','ter','qua','qui','sex','sáb'];
 const fmtData = s => { const [y,m,d] = s.split('-').map(Number); const dt = new Date(y, m-1, d); return `${SEM[dt.getDay()]}, ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}`; };
@@ -275,7 +287,10 @@ const st = {
   nome: salvo.nome || '', fone: salvo.fone || '', rua: salvo.rua || '', bairro: salvo.bairro || '', cep: salvo.cep || '', compl: salvo.compl || ''
 };
 const salvar = () => localStorage.setItem('holy-natal-' + LOJA.insta, JSON.stringify(st));
-const total = () => st.sacola.reduce((s, l) => s + ITENS[l.id].preco * l.q, 0);
+const unit = l => ITENS[l.id].preco + (l.presente ? EMBALAGEM : 0);
+const total = () => st.sacola.reduce((s, l) => s + unit(l) * l.q, 0);
+const sinalDe = v => Math.ceil(v * SINAL * 100) / 100;
+const nomeLinha = l => { const it = ITENS[l.id]; return it.nome + (it.rotulo ? ` (${it.rotulo.toLowerCase()})` : ''); };
 const qtdItem = id => st.sacola.filter(l => l.id === id).reduce((s, l) => s + l.q, 0);
 const desdeSacola = () => st.sacola.map(l => ITENS[l.id].desde).filter(Boolean).sort().pop() || '';
 
@@ -359,22 +374,27 @@ function abrirProduto(id){
     ${it.soLoja
       ? `<div class="info-loja">Feita na hora, só para comprar na loja.${cat.extra ? ` ${esc(cat.extra.txt)} ${esc(cat.extra.preco)}.` : ''}</div>`
       : `${cat.extra ? `<div class="info-loja">${esc(cat.extra.txt)}: ${esc(cat.extra.preco)}.</div>` : ''}
+         ${it.presente ? `<div class="bloco-tit">Quer para presente?<small>Opcional</small></div>
+         <label class="opc"><input type="checkbox" id="prod-presente"><span>Embalagem de presente<small>Caixa ou sacola de presente</small></span><b>+ ${brl(EMBALAGEM)} cada</b></label>` : ''}
          <div class="bloco-tit">Alguma observação?<small>Opcional</small></div>
-         <div class="obs"><textarea id="prod-obs" maxlength="140" placeholder="Ex.: é para presente"></textarea></div>`}`;
+         <div class="obs"><textarea id="prod-obs" maxlength="140" placeholder="Ex.: tirar algum ingrediente"></textarea></div>`}`;
   const pe = $('#prod-pe');
   if (it.soLoja || FECHADO){
     pe.innerHTML = `<button class="btn-red centro" data-ok>${FECHADO && !it.soLoja ? 'Encomendas encerradas' : 'Entendi'}</button>`;
     pe.querySelector('[data-ok]').onclick = fechar;
   } else {
+    const pres = () => !!$('#prod-presente')?.checked;
+    $('#prod-presente')?.addEventListener('change', () => draw());
     const draw = () => {
       pe.innerHTML = `<div class="stepper"><button data-m ${q<=1?'disabled':''} aria-label="Menos">−</button><span>${q}</span><button data-p aria-label="Mais">+</button></div>
-        <button class="btn-red" data-add><span>Adicionar</span><span>${brl(it.preco*q)}</span></button>`;
+        <button class="btn-red" data-add><span>Adicionar</span><span>${brl((it.preco + (pres() ? EMBALAGEM : 0))*q)}</span></button>`;
       pe.querySelector('[data-m]').onclick = () => { q = Math.max(1, q-1); draw(); };
       pe.querySelector('[data-p]').onclick = () => { q++; draw(); };
       pe.querySelector('[data-add]').onclick = () => {
         const obs = ($('#prod-obs')?.value || '').trim();
-        const ex = st.sacola.find(l => l.id === id && (l.obs || '') === obs);
-        if (ex) ex.q += q; else st.sacola.push({id, q, obs});
+        const presente = pres();
+        const ex = st.sacola.find(l => l.id === id && (l.obs || '') === obs && !!l.presente === presente);
+        if (ex) ex.q += q; else st.sacola.push({id, q, obs, presente});
         salvar(); fechar(); atualizar(); toast(`${q}x ${it.nome} na sacola`);
       };
     };
@@ -399,6 +419,9 @@ let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
 
 /* ---------- sacola ---------- */
+let vista = 'sacola';
+const ZAP = `<svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.2-.7.2-.2.3-.7 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.6l-1-2.2c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.3zM12 2A10 10 0 0 0 3.5 17.2L2 22l5-1.5A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .9.9-2.9-.2-.3a8.2 8.2 0 1 1 7 3.7z"/></svg>`;
+$('#voltar').addEventListener('click', () => { if (vista === 'pagamento') { renderSacola(); $('#sac-corpo').scrollTop = 0; } else fechar(); });
 function datasDisponiveis(){
   const out = [];
   const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
@@ -409,6 +432,7 @@ function datasDisponiveis(){
 
 function renderSacola(){
   const L = LOJA;
+  vista = 'sacola'; $('#sac-tit').textContent = 'Sacola';
   const corpo = $('#sac-corpo');
   if (!st.sacola.length){
     corpo.innerHTML = `<div class="vazia"><b>Sua sacola está vazia</b>Escolha seus favoritos do Natal da Holy 🎄</div>`;
@@ -420,21 +444,17 @@ function renderSacola(){
   $('#limpar').hidden = false;
   const desde = desdeSacola();
   if (st.data && desde && st.data < desde) st.data = '';
-  const sub = total(), sinal = Math.ceil(sub * SINAL * 100) / 100;
-  const pix = L.pix.chave
-    ? `<div class="pix"><b>PIX da loja</b>${L.pix.titular ? `<div style="color:var(--gray);font-size:.82rem;margin-top:2px">${esc(L.pix.titular)}</div>` : ''}
-         <div class="chave"><code id="pix-chave">${esc(L.pix.chave)}</code><button type="button" id="copiar">Copiar</button></div></div>`
-    : '';
-
+  const sub = total(), sinal = sinalDe(sub);
   corpo.innerHTML = `
     <div class="sec">
       <div class="loja-nome">Holy Cook ${esc(L.nome)}</div>
       ${st.sacola.map((l, i) => { const it = ITENS[l.id]; return `
         <div class="linha">
-          <div class="l-txt"><div class="l-nome">${esc(it.nome)}${it.rotulo ? ` (${it.rotulo.toLowerCase()})` : ''}</div>
+          <div class="l-txt"><div class="l-nome">${esc(nomeLinha(l))}</div>
+            ${l.presente ? `<div class="l-obs">🎁 Com embalagem de presente (+ ${brl(EMBALAGEM)} cada)</div>` : ''}
             ${l.obs ? `<div class="l-obs">Obs.: ${esc(l.obs)}</div>` : ''}
             ${it.desde && HOJE < it.desde ? `<div class="l-obs">A partir de ${curto(it.desde)}</div>` : ''}
-            <div class="l-preco">${brl(it.preco * l.q)}</div></div>
+            <div class="l-preco">${brl(unit(l) * l.q)}</div></div>
           <div class="stepper"><button data-menos="${i}" aria-label="Menos">${l.q === 1 ? '🗑' : '−'}</button><span>${l.q}</span><button data-mais="${i}" aria-label="Mais">+</button></div>
         </div>`; }).join('')}
       <button class="mais" data-fechar2>Adicionar mais itens</button>
@@ -469,14 +489,15 @@ function renderSacola(){
       <div class="sinal">
         <div class="v"><span>Sinal de 30% no PIX</span><span>${brl(sinal)}</span></div>
       </div>
-      ${pix}
     </div>`;
 
   const pe = $('#sac-pe');
   pe.innerHTML = FECHADO
     ? `<button class="btn-red centro" disabled>Encomendas encerradas em ${curto(ULTIMO_DIA_ENCOMENDA)}</button>`
-    : `<button class="btn-red centro btn-zap" id="enviar"><svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.2-.7.2-.2.3-.7 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.6l-1-2.2c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.3zM12 2A10 10 0 0 0 3.5 17.2L2 22l5-1.5A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .9.9-2.9-.2-.3a8.2 8.2 0 1 1 7 3.7z"/></svg>Enviar pedido no WhatsApp</button>`;
-  if (!FECHADO) $('#enviar').onclick = enviar;
+    : LOJA.pix.chave
+      ? `<button class="btn-red" id="enviar"><span>Ir para o pagamento</span><span>${brl(sinal)}</span></button>`
+      : `<button class="btn-red centro btn-zap" id="enviar">${ZAP}Enviar pedido no WhatsApp</button>`;
+  if (!FECHADO) $('#enviar').onclick = () => { if (!validar()) return; LOJA.pix.chave ? renderPagamento() : enviar(); };
 }
 
 const sac = $('#sac-corpo');
@@ -488,7 +509,6 @@ sac.addEventListener('click', e => {
   else if (t.dataset.data){ st.data = t.dataset.data; }
   else if (t.dataset.faixa){ st.faixa = t.dataset.faixa; }
   else if (t.hasAttribute('data-fechar2')){ fechar(); return; }
-  else if (t.id === 'copiar'){ navigator.clipboard?.writeText(LOJA.pix.chave).then(() => toast('Chave PIX copiada')); return; }
   else return;
   salvar(); atualizar(); renderSacola(); sac.scrollTop = top;
   if (t.dataset.data){ const c = sac.querySelector(`[data-data="${t.dataset.data}"]`); c?.scrollIntoView({inline:'center', block:'nearest'}); }
@@ -496,18 +516,55 @@ sac.addEventListener('click', e => {
 $('#sac-pe').addEventListener('click', e => { if (e.target.closest('[data-fechar2]')) fechar(); });
 sac.addEventListener('input', e => { const k = e.target.dataset.k; if (k){ st[k] = e.target.value; salvar(); e.target.closest('.campo')?.classList.remove('erro'); } });
 
-function enviar(){
-  const L = LOJA;
+function validar(){
   const faltas = [];
   const marca = (sel, ok) => { const el = $(sel); el?.classList.toggle('erro', !ok); if (!ok) faltas.push(el); };
   marca('#s-data', !!st.data && !!st.faixa);
   marca('#c-nome', st.nome.trim().length > 2);
   marca('#c-fone', st.fone.replace(/\D/g,'').length >= 10);
-  if (faltas.length){ faltas[0].scrollIntoView({block:'center', behavior:'smooth'}); toast('Falta preencher alguns dados'); return; }
+  if (faltas.length){ faltas[0].scrollIntoView({block:'center', behavior:'smooth'}); toast('Falta preencher alguns dados'); return false; }
+  return true;
+}
 
-  const sub = total(), sinal = Math.ceil(sub * SINAL * 100) / 100;
-  const linhas = st.sacola.map(l => { const it = ITENS[l.id];
-    return `• ${l.q}x ${it.nome}${it.rotulo ? ` (${it.rotulo.toLowerCase()})` : ''} — ${brl(it.preco * l.q)}${l.obs ? `\n   _obs.: ${l.obs}_` : ''}`; });
+/* PIX copia e cola (BR Code estático do Banco Central) */
+function pixPayload(valor){
+  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const ascii = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().trim();
+  const p = f('00', '01') + f('26', f('00', 'br.gov.bcb.pix') + f('01', LOJA.pix.chave.trim())) + f('52', '0000') + f('53', '986')
+    + f('54', valor.toFixed(2)) + f('58', 'BR') + f('59', ascii(LOJA.pix.nome).slice(0, 25)) + f('60', ascii(LOJA.pix.cidade).slice(0, 15))
+    + f('62', f('05', '***')) + '6304';
+  let c = 0xFFFF;
+  for (let i = 0; i < p.length; i++){ c ^= p.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+  return p + c.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function renderPagamento(){
+  vista = 'pagamento'; $('#sac-tit').textContent = 'Pagamento'; $('#limpar').hidden = true;
+  const sinal = sinalDe(total()), codigo = pixPayload(sinal);
+  let qrImg = '';
+  try { const qr = qrcode(0, 'M'); qr.addData(codigo); qr.make(); qrImg = `<img src="${qr.createDataURL(8, 0)}" alt="QR code do PIX">`; } catch (e) {}
+  $('#sac-corpo').innerHTML = `
+    <div class="pag">
+      <div class="rot">Sinal de 30% do pedido</div>
+      <div class="valor">${brl(sinal)}</div>
+      ${qrImg ? `<div class="qr">${qrImg}</div><p class="qr-txt">Escaneie o QR code no app do seu banco ou copie o código</p>` : ''}
+      <button type="button" class="copiar" id="copiar">Copiar código PIX</button>
+      ${LOJA.pix.nome ? `<div class="titular">Recebedor: ${esc(LOJA.pix.nome)}</div>` : ''}
+    </div>`;
+  $('#copiar').onclick = () => {
+    const ok = () => { const b = $('#copiar'); b.textContent = 'Código copiado ✓'; b.classList.add('ok'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(codigo).then(ok, () => prompt('Copie o código PIX:', codigo));
+    else prompt('Copie o código PIX:', codigo);
+  };
+  $('#sac-pe').innerHTML = `<button class="btn-red centro btn-zap" id="enviar-zap">${ZAP}Já paguei · enviar no WhatsApp</button>`;
+  $('#enviar-zap').onclick = enviar;
+  $('#sac-corpo').scrollTop = 0;
+}
+
+function enviar(){
+  const L = LOJA;
+  const sub = total(), sinal = sinalDe(sub);
+  const linhas = st.sacola.map(l => `• ${l.q}x ${nomeLinha(l)}${l.presente ? ' 🎁 com embalagem de presente' : ''} — ${brl(unit(l) * l.q)}${l.obs ? `\n   _obs.: ${l.obs}_` : ''}`);
   const msg = [
     `🎄 *Pedido de Natal · Holy Cook ${L.nome}*`, '',
     `*Nome:* ${st.nome.trim()}`,
