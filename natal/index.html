@@ -170,6 +170,11 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 .opc span{flex:1;font-weight:700;color:var(--ink-strong);font-size:.92rem}
 .opc small{display:block;font-weight:600;color:var(--gray);font-size:.8rem}
 .opc b{font-weight:700;font-size:.9rem;white-space:nowrap}
+.modo{border-top:1px solid var(--line);margin:0 16px}
+.modo .tit{font-size:.86rem;font-weight:800;color:var(--ink-strong);padding:12px 0 2px}
+.modo .opc{padding:10px 0}
+.modo[hidden]{display:none}
+.modo.erro .tit{color:var(--red)}
 .passos{margin:12px 0 0;padding-left:20px;font-size:.84rem;color:var(--gray)}
 .passos li{margin-bottom:3px}
 .btn-zap{background:#25D366}
@@ -288,12 +293,19 @@ const st = {
 };
 const salvar = () => localStorage.setItem('holy-natal-' + LOJA.insta, JSON.stringify(st));
 const unit = l => ITENS[l.id].preco;
+const txtSacola = l => !l.presente ? '' : '🎁 Para presente' + (l.sacola === 'cada' ? ' · 1 sacola por cookietone' : l.sacola === 'junto' ? ' · juntos na mesma sacola' : '');
 const produtos = () => st.sacola.reduce((s, l) => s + unit(l) * l.q, 0);
 // sacolas de presente: soma por tipo (cookietones dividem sacola de 3 em 3; chocotone é 1 por sacola)
 const sacolasPresente = () => {
   const porCap = {};
-  st.sacola.forEach(l => { const cap = ITENS[l.id].presente; if (l.presente && cap) porCap[cap] = (porCap[cap] || 0) + l.q; });
-  return Object.entries(porCap).reduce((n, [cap, q]) => n + Math.ceil(q / +cap), 0);
+  let cada = 0;
+  st.sacola.forEach(l => {
+    const cap = ITENS[l.id].presente;
+    if (!l.presente || !cap) return;
+    if (cap === 1 || l.sacola === 'cada') cada += l.q;
+    else porCap[cap] = (porCap[cap] || 0) + l.q;
+  });
+  return cada + Object.entries(porCap).reduce((n, [cap, q]) => n + Math.ceil(q / +cap), 0);
 };
 const total = () => produtos() + sacolasPresente() * EMBALAGEM;
 const sinalDe = v => Math.ceil(Math.round(v * SINAL * 1e6) / 1e4) / 100;   // arredonda o centavo para cima sem erro de ponto flutuante (79,90 → 39,95, não 39,96)
@@ -382,7 +394,12 @@ function abrirProduto(id){
       ? `<div class="info-loja">Feita na hora, só para comprar na loja.${cat.extra ? ` ${esc(cat.extra.txt)} ${esc(cat.extra.preco)}.` : ''}</div>`
       : `${cat.extra ? `<div class="info-loja">${esc(cat.extra.txt)}: ${esc(cat.extra.preco)}.</div>` : ''}
          ${it.presente ? `<div class="bloco-tit">Quer para presente?<small>Opcional</small></div>
-         <label class="opc"><input type="checkbox" id="prod-presente"><span>Sacola de presente<small>${it.presente === 1 ? 'Uma sacola para cada chocotone' : `Cabem até ${it.presente} cookietones por sacola`}</small></span><b>+ ${brl(EMBALAGEM)} a sacola</b></label>` : ''}
+         <label class="opc"><input type="checkbox" id="prod-presente"><span>Sacola de presente<small>${it.presente === 1 ? 'Uma sacola para cada chocotone' : `Cabem até ${it.presente} cookietones por sacola`}</small></span><b>+ ${brl(EMBALAGEM)} a sacola</b></label>
+         ${it.presente > 1 ? `<div class="modo" id="prod-modo" hidden>
+           <div class="tit">Como você quer as sacolas?</div>
+           <label class="opc"><input type="radio" name="modo" value="junto"><span>Juntos na mesma sacola<small>Até ${it.presente} cookietones por sacola</small></span></label>
+           <label class="opc"><input type="radio" name="modo" value="cada"><span>Uma sacola para cada cookietone<small>Para dar de presente separado</small></span></label>
+         </div>` : ''}` : ''}
          <div class="bloco-tit">Alguma observação?<small>Opcional</small></div>
          <div class="obs"><textarea id="prod-obs" maxlength="140" placeholder="Ex.: tirar algum ingrediente"></textarea></div>`}`;
   const pe = $('#prod-pe');
@@ -391,17 +408,25 @@ function abrirProduto(id){
     pe.querySelector('[data-ok]').onclick = fechar;
   } else {
     const pres = () => !!$('#prod-presente')?.checked;
-    $('#prod-presente')?.addEventListener('change', () => draw());
+    const modo = () => document.querySelector('input[name="modo"]:checked')?.value || '';
+    const sacolas = () => !pres() ? 0 : (it.presente === 1 || modo() === 'cada') ? q : Math.ceil(q / it.presente);
+    $('#prod-presente')?.addEventListener('change', () => { const m = $('#prod-modo'); if (m) { m.hidden = !pres(); m.classList.remove('erro'); } draw(); });
+    document.querySelectorAll('input[name="modo"]').forEach(r => r.addEventListener('change', () => { $('#prod-modo').classList.remove('erro'); draw(); }));
     const draw = () => {
       pe.innerHTML = `<div class="stepper"><button data-m ${q<=1?'disabled':''} aria-label="Menos">−</button><span>${q}</span><button data-p aria-label="Mais">+</button></div>
-        <button class="btn-red" data-add><span>Adicionar</span><span>${brl(it.preco*q + (pres() ? Math.ceil(q / it.presente) * EMBALAGEM : 0))}</span></button>`;
+        <button class="btn-red" data-add><span>Adicionar</span><span>${brl(it.preco*q + sacolas() * EMBALAGEM)}</span></button>`;
       pe.querySelector('[data-m]').onclick = () => { q = Math.max(1, q-1); draw(); };
       pe.querySelector('[data-p]').onclick = () => { q++; draw(); };
       pe.querySelector('[data-add]').onclick = () => {
         const obs = ($('#prod-obs')?.value || '').trim();
         const presente = pres();
-        const ex = st.sacola.find(l => l.id === id && (l.obs || '') === obs && !!l.presente === presente);
-        if (ex) ex.q += q; else st.sacola.push({id, q, obs, presente});
+        const sacola = presente && it.presente > 1 ? modo() : '';
+        if (presente && it.presente > 1 && !sacola) {
+          const m = $('#prod-modo'); m.classList.add('erro'); m.scrollIntoView({block:'center', behavior:'smooth'});
+          toast('Escolha como você quer as sacolas'); return;
+        }
+        const ex = st.sacola.find(l => l.id === id && (l.obs || '') === obs && !!l.presente === presente && (l.sacola || '') === sacola);
+        if (ex) ex.q += q; else st.sacola.push({id, q, obs, presente, sacola});
         salvar(); fechar(); atualizar(); toast(`${q}x ${it.nome} na sacola`);
       };
     };
@@ -458,7 +483,7 @@ function renderSacola(){
       ${st.sacola.map((l, i) => { const it = ITENS[l.id]; return `
         <div class="linha">
           <div class="l-txt"><div class="l-nome">${esc(nomeLinha(l))}</div>
-            ${l.presente ? `<div class="l-obs">🎁 Para presente</div>` : ''}
+            ${l.presente ? `<div class="l-obs">${txtSacola(l)}</div>` : ''}
             ${l.obs ? `<div class="l-obs">Obs.: ${esc(l.obs)}</div>` : ''}
             ${it.desde && HOJE < it.desde ? `<div class="l-obs">A partir de ${curto(it.desde)}</div>` : ''}
             <div class="l-preco">${brl(unit(l) * l.q)}</div></div>
@@ -572,7 +597,7 @@ function renderPagamento(){
 function enviar(){
   const L = LOJA;
   const sub = total(), sinal = sinalDe(sub);
-  const linhas = st.sacola.map(l => `• ${l.q}x ${nomeLinha(l)}${l.presente ? ' 🎁 para presente' : ''} — ${brl(unit(l) * l.q)}${l.obs ? `\n   _obs.: ${l.obs}_` : ''}`);
+  const linhas = st.sacola.map(l => `• ${l.q}x ${nomeLinha(l)}${l.presente ? ' ' + txtSacola(l) : ''} — ${brl(unit(l) * l.q)}${l.obs ? `\n   _obs.: ${l.obs}_` : ''}`);
   const msg = [
     `🎄 *Pedido de Natal · Holy Cook ${L.nome}*`, '',
     `*Nome:* ${st.nome.trim()}`,
