@@ -289,7 +289,7 @@ const st = {
 const salvar = () => localStorage.setItem('holy-natal-' + LOJA.insta, JSON.stringify(st));
 const unit = l => ITENS[l.id].preco + (l.presente ? EMBALAGEM : 0);
 const total = () => st.sacola.reduce((s, l) => s + unit(l) * l.q, 0);
-const sinalDe = v => Math.ceil(v * SINAL * 100) / 100;
+const sinalDe = v => Math.ceil(Math.round(v * SINAL * 1e6) / 1e4) / 100;   // arredonda o centavo para cima sem erro de ponto flutuante (79,90 → 39,95, não 39,96)
 const nomeLinha = l => { const it = ITENS[l.id]; return it.nome + (it.rotulo ? ` (${it.rotulo.toLowerCase()})` : ''); };
 const qtdItem = id => st.sacola.filter(l => l.id === id).reduce((s, l) => s + l.q, 0);
 const desdeSacola = () => st.sacola.map(l => ITENS[l.id].desde).filter(Boolean).sort().pop() || '';
