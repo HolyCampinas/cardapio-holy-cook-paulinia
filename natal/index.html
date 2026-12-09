@@ -233,10 +233,10 @@ const INICIO_VENDAS = '2026-11-27';
 const ULTIMO_DIA_ENCOMENDA = '2026-12-14';   // depois disso, só o que estiver na loja
 const ULTIMA_DATA_ENTREGA = '2026-12-24';
 const FAIXAS = ['12h–15h','15h–18h'];   // seg a sáb
-const EMBALAGEM = 7.00;   // embalagem de presente, por unidade (só nas categorias com presente:true)
+const EMBALAGEM = 7.00;   // sacola de presente, por SACOLA; presente:N na categoria = quantos cabem numa sacola (Fred, 09/12: 3 cookietones ou 1 chocotone)
 
 const MENU = [
-  { id:'cookietone', presente:true, titulo:'Cookietone', sub:'Massa de cookie com sabor de panetone e muuuito recheio. De 180 a 200 g.',
+  { id:'cookietone', presente:3, titulo:'Cookietone', sub:'Massa de cookie com sabor de panetone e muuuito recheio. De 180 a 200 g.',
     itens:[
       {id:'ct-brig', nome:'Cookietone Brigadeiro', foto:'cookietone-brigadeiro', preco:25.90, desc:'Massa de cookie com sabor de panetone recheada de brigadeiro. De 180 a 200 g.'},
       {id:'ct-red', nome:'Cookietone Red Velvet', foto:'cookietone-red-velvet', preco:25.90, desc:'Massa red velvet com sabor de panetone e frutas vermelhas. De 180 a 200 g.'},
@@ -254,7 +254,7 @@ const MENU = [
       {id:'tg-limao', nome:'Torta Limão com Blueberry', foto:'torta-limao', preco:169.90, rotulo:'Inteira',
        desc:'Geleia de blueberry feita na Holy com ganache de limão siciliano, finalizada com suspiros.'}
     ]},
-  { id:'chocotone', presente:true, titulo:'Chocotone Inteiro', sub:'Massa de panetone com pedaços de cookie e muuuito recheio. Cerca de 900 g.',
+  { id:'chocotone', presente:1, titulo:'Chocotone Inteiro', sub:'Massa de panetone com pedaços de cookie e muuuito recheio. Cerca de 900 g.',
     itens:[
       {id:'ch-trad', nome:'Chocotone Tradicional', foto:'chocotone-tradicional', preco:59.90, desc:'Massa de panetone com pedaços de cookie. Cerca de 900 g.'},
       {id:'ch-brig', nome:'Chocotone Brigadeiro de Panela', foto:'chocotone-brigadeiro', preco:79.90, desc:'Massa de panetone com pedaços de cookie e recheio de brigadeiro de panela. Cerca de 900 g.'},
@@ -271,7 +271,7 @@ const MENU = [
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const brl = v => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const ITENS = Object.fromEntries(MENU.flatMap(c => c.itens.map(i => [i.id, Object.assign(i, {presente: !!c.presente})])));
+const ITENS = Object.fromEntries(MENU.flatMap(c => c.itens.map(i => [i.id, Object.assign(i, {presente: c.presente || 0})])));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const SEM = ['dom','seg','ter','qua','qui','sex','sáb'];
 const fmtData = s => { const [y,m,d] = s.split('-').map(Number); const dt = new Date(y, m-1, d); return `${SEM[dt.getDay()]}, ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}`; };
@@ -287,8 +287,15 @@ const st = {
   nome: salvo.nome || '', fone: salvo.fone || '', rua: salvo.rua || '', bairro: salvo.bairro || '', cep: salvo.cep || '', compl: salvo.compl || ''
 };
 const salvar = () => localStorage.setItem('holy-natal-' + LOJA.insta, JSON.stringify(st));
-const unit = l => ITENS[l.id].preco + (l.presente ? EMBALAGEM : 0);
-const total = () => st.sacola.reduce((s, l) => s + unit(l) * l.q, 0);
+const unit = l => ITENS[l.id].preco;
+const produtos = () => st.sacola.reduce((s, l) => s + unit(l) * l.q, 0);
+// sacolas de presente: soma por tipo (cookietones dividem sacola de 3 em 3; chocotone é 1 por sacola)
+const sacolasPresente = () => {
+  const porCap = {};
+  st.sacola.forEach(l => { const cap = ITENS[l.id].presente; if (l.presente && cap) porCap[cap] = (porCap[cap] || 0) + l.q; });
+  return Object.entries(porCap).reduce((n, [cap, q]) => n + Math.ceil(q / +cap), 0);
+};
+const total = () => produtos() + sacolasPresente() * EMBALAGEM;
 const sinalDe = v => Math.ceil(Math.round(v * SINAL * 1e6) / 1e4) / 100;   // arredonda o centavo para cima sem erro de ponto flutuante (79,90 → 39,95, não 39,96)
 const nomeLinha = l => { const it = ITENS[l.id]; return it.nome + (it.rotulo ? ` (${it.rotulo.toLowerCase()})` : ''); };
 const qtdItem = id => st.sacola.filter(l => l.id === id).reduce((s, l) => s + l.q, 0);
@@ -375,7 +382,7 @@ function abrirProduto(id){
       ? `<div class="info-loja">Feita na hora, só para comprar na loja.${cat.extra ? ` ${esc(cat.extra.txt)} ${esc(cat.extra.preco)}.` : ''}</div>`
       : `${cat.extra ? `<div class="info-loja">${esc(cat.extra.txt)}: ${esc(cat.extra.preco)}.</div>` : ''}
          ${it.presente ? `<div class="bloco-tit">Quer para presente?<small>Opcional</small></div>
-         <label class="opc"><input type="checkbox" id="prod-presente"><span>Embalagem de presente<small>Caixa ou sacola de presente</small></span><b>+ ${brl(EMBALAGEM)} cada</b></label>` : ''}
+         <label class="opc"><input type="checkbox" id="prod-presente"><span>Sacola de presente<small>${it.presente === 1 ? 'Uma sacola para cada chocotone' : `Cabem até ${it.presente} cookietones por sacola`}</small></span><b>+ ${brl(EMBALAGEM)} a sacola</b></label>` : ''}
          <div class="bloco-tit">Alguma observação?<small>Opcional</small></div>
          <div class="obs"><textarea id="prod-obs" maxlength="140" placeholder="Ex.: tirar algum ingrediente"></textarea></div>`}`;
   const pe = $('#prod-pe');
@@ -387,7 +394,7 @@ function abrirProduto(id){
     $('#prod-presente')?.addEventListener('change', () => draw());
     const draw = () => {
       pe.innerHTML = `<div class="stepper"><button data-m ${q<=1?'disabled':''} aria-label="Menos">−</button><span>${q}</span><button data-p aria-label="Mais">+</button></div>
-        <button class="btn-red" data-add><span>Adicionar</span><span>${brl((it.preco + (pres() ? EMBALAGEM : 0))*q)}</span></button>`;
+        <button class="btn-red" data-add><span>Adicionar</span><span>${brl(it.preco*q + (pres() ? Math.ceil(q / it.presente) * EMBALAGEM : 0))}</span></button>`;
       pe.querySelector('[data-m]').onclick = () => { q = Math.max(1, q-1); draw(); };
       pe.querySelector('[data-p]').onclick = () => { q++; draw(); };
       pe.querySelector('[data-add]').onclick = () => {
@@ -451,7 +458,7 @@ function renderSacola(){
       ${st.sacola.map((l, i) => { const it = ITENS[l.id]; return `
         <div class="linha">
           <div class="l-txt"><div class="l-nome">${esc(nomeLinha(l))}</div>
-            ${l.presente ? `<div class="l-obs">🎁 Com embalagem de presente (+ ${brl(EMBALAGEM)} cada)</div>` : ''}
+            ${l.presente ? `<div class="l-obs">🎁 Para presente</div>` : ''}
             ${l.obs ? `<div class="l-obs">Obs.: ${esc(l.obs)}</div>` : ''}
             ${it.desde && HOJE < it.desde ? `<div class="l-obs">A partir de ${curto(it.desde)}</div>` : ''}
             <div class="l-preco">${brl(unit(l) * l.q)}</div></div>
@@ -483,7 +490,8 @@ function renderSacola(){
     <div class="sec">
       <h4>Resumo</h4>
       <div class="resumo">
-        <div><span>Produtos</span><span>${brl(sub)}</span></div>
+        <div><span>Produtos</span><span>${brl(produtos())}</span></div>
+        ${sacolasPresente() ? `<div><span>Sacola de presente (${sacolasPresente()}x ${brl(EMBALAGEM)})</span><span>${brl(sacolasPresente() * EMBALAGEM)}</span></div>` : ''}
         <div class="total"><span>Total</span><span>${brl(sub)}</span></div>
       </div>
       <div class="sinal">
@@ -564,13 +572,14 @@ function renderPagamento(){
 function enviar(){
   const L = LOJA;
   const sub = total(), sinal = sinalDe(sub);
-  const linhas = st.sacola.map(l => `• ${l.q}x ${nomeLinha(l)}${l.presente ? ' 🎁 com embalagem de presente' : ''} — ${brl(unit(l) * l.q)}${l.obs ? `\n   _obs.: ${l.obs}_` : ''}`);
+  const linhas = st.sacola.map(l => `• ${l.q}x ${nomeLinha(l)}${l.presente ? ' 🎁 para presente' : ''} — ${brl(unit(l) * l.q)}${l.obs ? `\n   _obs.: ${l.obs}_` : ''}`);
   const msg = [
     `🎄 *Pedido de Natal · Holy Cook ${L.nome}*`, '',
     `*Nome:* ${st.nome.trim()}`,
     `*WhatsApp:* ${st.fone.trim()}`,
     `*Retirada na loja:* ${fmtData(st.data)} · *Faixa:* ${st.faixa}`, '',
     `*Itens:*`, ...linhas, '',
+    ...(sacolasPresente() ? [`🎁 Sacola de presente: ${sacolasPresente()}x — ${brl(sacolasPresente() * EMBALAGEM)}`, ''] : []),
     `*Total:* ${brl(sub)}`,
     `*Sinal (30%):* ${brl(sinal)}`, '',
     'Segue o comprovante do sinal 👇'
