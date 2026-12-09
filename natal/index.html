@@ -397,8 +397,8 @@ function abrirProduto(id){
          <label class="opc"><input type="checkbox" id="prod-presente"><span>Sacola de presente<small>${it.presente === 1 ? 'Uma sacola para cada chocotone' : `Cabem até ${it.presente} cookietones por sacola`}</small></span><b>+ ${brl(EMBALAGEM)} a sacola</b></label>
          ${it.presente > 1 ? `<div class="modo" id="prod-modo" hidden>
            <div class="tit">Como você quer as sacolas?</div>
+           <label class="opc"><input type="radio" name="modo" value="cada" checked><span>Uma sacola para cada cookietone<small>Para dar de presente separado</small></span></label>
            <label class="opc"><input type="radio" name="modo" value="junto"><span>Juntos na mesma sacola<small>Até ${it.presente} cookietones por sacola</small></span></label>
-           <label class="opc"><input type="radio" name="modo" value="cada"><span>Uma sacola para cada cookietone<small>Para dar de presente separado</small></span></label>
          </div>` : ''}` : ''}
          <div class="bloco-tit">Alguma observação?<small>Opcional</small></div>
          <div class="obs"><textarea id="prod-obs" maxlength="140" placeholder="Ex.: tirar algum ingrediente"></textarea></div>`}`;
