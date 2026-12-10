@@ -246,7 +246,7 @@ window.META_PIXEL = '1862866608068419';
 const LOJA = { nome:'Paulínia', end:'Av. José Paulino, 1615, Sala A · Pq. Irmãos Pedroso', zap:'5519990072339', zapTxt:'(19) 99007-2339',
                insta:'holycook.paulinia', cardapio:'https://holycampinas.github.io/cardapio-holy-cook-paulinia/',
                pix:{ chave:'58517200000104', nome:'VDC COMERCIO ALIMENTICIO LTDA', cidade:'Paulinia' } };   // chave PIX + nome do recebedor como está no banco
-const SINAL = 0.30;
+const SINAL = 0.50;
 const px = (ev, dados) => { try { if (window.fbq) fbq('track', ev, Object.assign({ currency: 'BRL' }, dados)); } catch (e) {} };
 const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1] || '';
 const conteudo = () => ({ content_type: 'product', content_ids: st.sacola.map(l => l.id), contents: st.sacola.map(l => ({ id: l.id, quantity: l.q })), num_items: st.sacola.reduce((n, l) => n + l.q, 0) });
@@ -337,7 +337,7 @@ function renderLoja(){
   $('#loja-nome').textContent = `Holy Cook ${L.nome}`;
   $('#loja-info').innerHTML = FECHADO
     ? `<span>Encomendas encerradas</span><span>•</span><span>${esc(L.end)}</span>`
-    : `<span>Somente retirada</span><span>•</span><span>Sinal de 30% no PIX</span>`;
+    : `<span>Somente retirada</span><span>•</span><span>Sinal de 50% no PIX</span>`;
   $('#prazo').hidden = FECHADO; $('#aviso').className = 'aviso fechado'; $('#aviso').hidden = !FECHADO;
   $('#aviso').innerHTML = FECHADO
     ? `<span class="ico">🎄</span><span>As encomendas de Natal encerraram em ${curto(ULTIMO_DIA_ENCOMENDA)}. Vem pra loja: o que estiver pronto é seu, por ordem de chegada.</span>`
@@ -541,7 +541,7 @@ function renderSacola(){
         <div class="total"><span>Total</span><span>${brl(sub)}</span></div>
       </div>
       <div class="sinal">
-        <div class="v"><span>Sinal de 30% no PIX</span><span>${brl(sinal)}</span></div>
+        <div class="v"><span>Sinal de 50% no PIX</span><span>${brl(sinal)}</span></div>
       </div>
     </div>`;
 
@@ -600,7 +600,7 @@ function renderPagamento(){
   try { const qr = qrcode(0, 'M'); qr.addData(codigo); qr.make(); qrImg = `<img src="${qr.createDataURL(8, 0)}" alt="QR code do PIX">`; } catch (e) {}
   $('#sac-corpo').innerHTML = `
     <div class="pag">
-      <div class="rot">Sinal de 30% do pedido</div>
+      <div class="rot">Sinal de 50% do pedido</div>
       <div class="valor">${brl(sinal)}</div>
       ${qrImg ? `<div class="qr">${qrImg}</div><p class="qr-txt">Escaneie o QR code no app do seu banco ou copie o código</p>` : ''}
       <button type="button" class="copiar" id="copiar">Copiar código PIX</button>
@@ -628,7 +628,7 @@ function enviar(){
     `*Itens:*`, ...linhas, '',
     ...(sacolasPresente() ? [`🎁 Sacola de presente: ${sacolasPresente()}x — ${brl(sacolasPresente() * EMBALAGEM)}`, ''] : []),
     `*Total:* ${brl(sub)}`,
-    `*Sinal (30%):* ${brl(sinal)}`, '',
+    `*Sinal (50%):* ${brl(sinal)}`, '',
     'Segue o comprovante do sinal 👇'
   ].join('\n');
   window.open(`https://wa.me/${L.zap}?text=${encodeURIComponent(msg)}`, '_blank');
