@@ -185,6 +185,19 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 .toast.on{opacity:1;transform:translateX(-50%)}
 @media (min-width:720px){.capa{height:200px;border-radius:0 0 12px 12px}}
 </style>
+<script>
+/* Pixel do Facebook (Meta). Preencha o ID para ligar; vazio = nada carrega.
+   Eventos: PageView (entrada) · AddToCart · InitiateCheckout (abre a sacola) · AddPaymentInfo (gera o PIX).
+   Paulínia ainda não tem conferência do PIX, então não há Purchase (só Campinas manda pela API de Conversões). */
+window.META_PIXEL = '1862866608068419';
+(function(){
+  try { var c = new URLSearchParams(location.search).get('fbclid'); if (c) localStorage.setItem('holy-fbc', 'fb.1.' + Date.now() + '.' + c); } catch (e) {}
+  if (!window.META_PIXEL) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', window.META_PIXEL);
+  fbq('track', 'PageView');
+})();
+</script>
 </head>
 <body>
 <div class="app">
@@ -234,6 +247,10 @@ const LOJA = { nome:'Paulínia', end:'Av. José Paulino, 1615, Sala A · Pq. Irm
                insta:'holycook.paulinia', cardapio:'https://holycampinas.github.io/cardapio-holy-cook-paulinia/',
                pix:{ chave:'', nome:'', cidade:'Paulinia' } };   // chave PIX + nome do recebedor como está no banco
 const SINAL = 0.30;
+const px = (ev, dados) => { try { if (window.fbq) fbq('track', ev, Object.assign({ currency: 'BRL' }, dados)); } catch (e) {} };
+const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1] || '';
+const conteudo = () => ({ content_type: 'product', content_ids: st.sacola.map(l => l.id), contents: st.sacola.map(l => ({ id: l.id, quantity: l.q })), num_items: st.sacola.reduce((n, l) => n + l.q, 0) });
+let checkoutMarcado = false;
 const INICIO_VENDAS = '2026-11-27';
 const ULTIMO_DIA_ENCOMENDA = '2026-12-14';   // depois disso, só o que estiver na loja
 const ULTIMA_DATA_ENTREGA = '2026-12-24';
@@ -428,6 +445,7 @@ function abrirProduto(id){
         const ex = st.sacola.find(l => l.id === id && (l.obs || '') === obs && !!l.presente === presente && (l.sacola || '') === sacola);
         if (ex) ex.q += q; else st.sacola.push({id, q, obs, presente, sacola});
         salvar(); fechar(); atualizar(); toast(`${q}x ${it.nome} na sacola`);
+        px('AddToCart', { content_type: 'product', content_ids: [id], content_name: it.nome, contents: [{ id, quantity: q }], value: Math.round((it.preco * q + (presente ? (it.presente === 1 || sacola === 'cada' ? q : Math.ceil(q / it.presente)) * EMBALAGEM : 0)) * 100) / 100 });
       };
     };
     draw();
@@ -444,7 +462,10 @@ function atualizar(){
   $('#barra-total').textContent = brl(total());
   renderMenu();
 }
-$('#abrir-sacola').addEventListener('click', () => { renderSacola(); abrir($('#folha-sacola')); });
+$('#abrir-sacola').addEventListener('click', () => {
+  renderSacola(); abrir($('#folha-sacola'));
+  if (st.sacola.length && !checkoutMarcado) { checkoutMarcado = true; px('InitiateCheckout', Object.assign(conteudo(), { value: Math.round(total() * 100) / 100 })); }
+});
 $('#limpar').addEventListener('click', () => { if (confirm('Esvaziar a sacola?')) { st.sacola = []; salvar(); atualizar(); fechar(); } });
 
 let toastT;
@@ -572,6 +593,7 @@ function pixPayload(valor){
 }
 
 function renderPagamento(){
+  px('AddPaymentInfo', Object.assign(conteudo(), { value: Math.round(total() * 100) / 100 }));
   vista = 'pagamento'; $('#sac-tit').textContent = 'Pagamento'; $('#limpar').hidden = true;
   const sinal = sinalDe(total()), codigo = pixPayload(sinal);
   let qrImg = '';
