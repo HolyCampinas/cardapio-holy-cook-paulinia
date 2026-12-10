@@ -631,7 +631,20 @@ function enviar(){
     `*Sinal (50%):* ${brl(sinal)}`, '',
     'Segue o comprovante do sinal 👇'
   ].join('\n');
+  registrarPedido(sub);
   window.open(`https://wa.me/${L.zap}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+/* Cadastro do pedido na planilha de encomendas (Sistema-HC → Google Sheets).
+   Não espera resposta nem trava o WhatsApp: se falhar, o pedido segue chegando
+   pela conversa. text/plain evita a pergunta prévia do navegador (CORS). */
+const REGISTRO = 'https://sistemahc.vercel.app/api/publico/natal-pedido';
+function registrarPedido(sub){
+  try {
+    fetch(REGISTRO, { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ loja: LOJA.nome, nome: st.nome.trim(), fone: st.fone.trim(), data: st.data, faixa: st.faixa,
+        total: Math.round(sub * 100) / 100, fbp: cookie('_fbp'), fbc: cookie('_fbc') || (localStorage.getItem('holy-fbc') || ''), url: location.href.split('#')[0], itens: st.sacola.map(l => ({ id: l.id, q: l.q, presente: !!l.presente, obs: [l.sacola === 'cada' ? '1 sacola por cookietone' : l.sacola === 'junto' ? 'cookietones juntos na sacola' : '', l.obs || ''].filter(Boolean).join(' · ') })) }) }).catch(() => {});
+  } catch (e) {}
 }
 
 renderLoja();
