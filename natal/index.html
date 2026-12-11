@@ -252,12 +252,16 @@ const px = (ev, dados) => { try { if (window.fbq) fbq('track', ev, Object.assign
    por visitante e por dia; o visitante é um código aleatório deste navegador — sem nome, sem telefone. */
 const FUNIL = 'https://sistemahc.vercel.app/api/publico/natal-funil';
 const VISITANTE = (() => { try { let v = localStorage.getItem('holy-visitante'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('holy-visitante', v); } return v; } catch (e) { return ''; } })();
+/* Origem (Fred, 11/12/2026): hoje só há dois caminhos — o anúncio da Meta ou o link que a equipe manda
+   no WhatsApp. Chegou com o fbclid da Meta (agora ou antes, neste navegador) ou abriu dentro do
+   Instagram/Facebook = anúncio; senão = WhatsApp. */
+const ORIGEM = (() => { try { return new URLSearchParams(location.search).has('fbclid') || localStorage.getItem('holy-fbc') || /FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent || '') ? 'anuncio' : 'whatsapp'; } catch (e) { return 'whatsapp'; } })();
 const funil = etapa => {
   try {
     const k = 'holy-funil-' + etapa + '-' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
     if (!VISITANTE || localStorage.getItem(k)) return;
     localStorage.setItem(k, '1');
-    fetch(FUNIL, { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ loja: LOJA.nome, v: VISITANTE, etapa }) }).catch(() => {});
+    fetch(FUNIL, { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ loja: LOJA.nome, v: VISITANTE, etapa, origem: ORIGEM }) }).catch(() => {});
   } catch (e) {}
 };
 const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1] || '';
