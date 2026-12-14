@@ -189,7 +189,7 @@ input,textarea{font:inherit;color:var(--ink-strong)}
 /* Pixel do Facebook (Meta). Preencha o ID para ligar; vazio = nada carrega.
    Eventos: PageView (entrada) · AddToCart · InitiateCheckout (abre a sacola) · AddPaymentInfo (gera o PIX).
    Paulínia ainda não tem conferência do PIX, então não há Purchase (só Campinas manda pela API de Conversões). */
-window.META_PIXEL = '1862866608068419';
+window.META_PIXEL = '1197240262982916'; // pixel do portfólio Holy Cook Paulinia (14/12/2026); o antigo 1862866608068419 ficou no portfólio de Campinas
 (function(){
   try { var c = new URLSearchParams(location.search).get('fbclid'); if (c) localStorage.setItem('holy-fbc', 'fb.1.' + Date.now() + '.' + c); } catch (e) {}
   if (!window.META_PIXEL) return;
