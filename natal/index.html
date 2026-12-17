@@ -206,7 +206,7 @@ window.META_PIXEL = '1197240262982916'; // pixel do portfólio Holy Cook Paulini
     <div class="loja-topo"><div class="loja-logo"><img src="img/logo.png" alt="Holy Cook"></div></div>
     <h1 id="loja-nome">Holy Cook</h1>
     <div class="loja-sub">Cardápio de encomendas de Natal</div>
-    <div class="prazo" id="prazo">Prazo final: 15/12, terça-feira</div>
+    <div class="prazo" id="prazo">Prazo final</div>
     <div class="loja-info" id="loja-info"></div>
   </header>
   <div class="aviso" id="aviso"></div>
@@ -268,9 +268,12 @@ const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1
 const conteudo = () => ({ content_type: 'product', content_ids: st.sacola.map(l => l.id), contents: st.sacola.map(l => ({ id: l.id, quantity: l.q })), num_items: st.sacola.reduce((n, l) => n + l.q, 0) });
 let checkoutMarcado = false;
 const INICIO_VENDAS = '2026-11-27';
-const ULTIMO_DIA_ENCOMENDA = '2026-12-15';   // depois disso, só o que estiver na loja
+const ULTIMO_DIA_ENCOMENDA = '2026-12-22';   // reaberto em 17/12 (Fred), igual a Campinas: o prazo mostrado é sempre o dia de hoje; última retirada 23/12 12h–15h
+const PEDIDO_DA_FABRICA = '2026-12-15';   // depois disso, encomenda nova só sai do estoque da loja (contagem + o que chega, ex.: 18/12)
+const reaberto = () => iso(new Date()) > PEDIDO_DA_FABRICA;
 const ULTIMA_DATA_ENTREGA = '2026-12-24';
 const FAIXAS = ['12h–15h','15h–18h'];   // seg a sáb
+const faixasDe = d => d === '2026-12-24' || (reaberto() && d === '2026-12-23') ? ['12h–15h'] : FAIXAS;   // 24/12 e, reaberto, 23/12: retirada só das 12h às 15h (igual a Campinas)
 const EMBALAGEM = 7.00;   // sacola de presente, por SACOLA; presente:N na categoria = quantos cabem numa sacola (Fred, 09/12: 4 cookietones ou 1 chocotone)
 
 const MENU = [
@@ -349,14 +352,14 @@ const qtdItem = id => st.sacola.filter(l => l.id === id).reduce((s, l) => s + l.
    e em 24/12 não tem limite: entra no pedido da fábrica fechado em 15/12. O Sistema-HC faz a conta;
    se não responder, o cardápio não limita nada. */
 const DIA_DA_FABRICA = '2026-12-23';
-const semLimite = (data, faixa) => data > DIA_DA_FABRICA || (data === DIA_DA_FABRICA && /^15/.test(faixa || ''));
+const semLimite = (data, faixa) => !reaberto() && (data > DIA_DA_FABRICA || (data === DIA_DA_FABRICA && /^15/.test(faixa || '')));
 let DISP = null;
 fetch('https://sistemahc.vercel.app/api/publico/natal-estoque?loja=' + encodeURIComponent(LOJA.nome))
   .then(r => r.ok ? r.json() : null).then(j => { if (j && j.livre) { DISP = j; if (vista === 'sacola' && $('#folha-sacola').classList.contains('on')) renderSacola(); } }).catch(() => {});
 const qtdPorId = () => st.sacola.reduce((m, l) => (m[l.id] = (m[l.id] || 0) + l.q, m), {});
 const limite = (id, data, faixa) => (!DISP || semLimite(data, faixa) || !DISP.livre[id] || DISP.livre[id][data] === undefined) ? Infinity : DISP.livre[id][data];
 const cabe = (data, faixa) => Object.entries(qtdPorId()).every(([id, q]) => q <= limite(id, data, faixa));
-const dataPossivel = d => FAIXAS.some(f => cabe(d, f));
+const dataPossivel = d => faixasDe(d).some(f => cabe(d, f));
 /* maior quantidade que dá para retirar antes do pedido da fábrica (para avisar na linha da sacola) */
 const maxAntes = id => DISP && DISP.livre[id] ? Math.max(0, ...Object.values(DISP.livre[id])) : Infinity;
 const desdeSacola = () => st.sacola.map(l => ITENS[l.id].desde).filter(Boolean).sort().pop() || '';
@@ -369,6 +372,7 @@ function renderLoja(){
   $('#loja-info').innerHTML = FECHADO
     ? `<span>Encomendas encerradas</span><span>•</span><span>${esc(L.end)}</span>`
     : `<span>Somente retirada</span><span>•</span><span>Sinal de 50% no PIX</span>`;
+  const hj = new Date(); $('#prazo').textContent = `Prazo final: ${String(hj.getDate()).padStart(2,'0')}/${String(hj.getMonth()+1).padStart(2,'0')}, ${['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][hj.getDay()]}`;
   $('#prazo').hidden = FECHADO; $('#aviso').className = 'aviso fechado'; $('#aviso').hidden = !FECHADO;
   $('#aviso').innerHTML = FECHADO
     ? `<span class="ico">🎄</span><span>As encomendas de Natal encerraram em ${curto(ULTIMO_DIA_ENCOMENDA)}. Vem pra loja: o que estiver pronto é seu, por ordem de chegada.</span>`
@@ -512,7 +516,7 @@ function datasDisponiveis(){
   const out = [];
   const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
   let d = iso(amanha) > INICIO_VENDAS ? amanha : new Date(INICIO_VENDAS + 'T12:00');
-  while (iso(d) <= ULTIMA_DATA_ENTREGA){ if (d.getDay() !== 0) out.push(iso(d)); d = new Date(d); d.setDate(d.getDate() + 1); }
+  while (iso(d) <= (reaberto() ? DIA_DA_FABRICA : ULTIMA_DATA_ENTREGA)){ if (d.getDay() !== 0) out.push(iso(d)); d = new Date(d); d.setDate(d.getDate() + 1); }
   return out;
 }
 
@@ -531,7 +535,7 @@ function renderSacola(){
   const desde = desdeSacola();
   if (st.data && desde && st.data < desde) st.data = '';
   if (st.data && !dataPossivel(st.data)) st.data = '';
-  if (st.data && st.faixa && !cabe(st.data, st.faixa)) st.faixa = '';
+  if (st.data && st.faixa && (!faixasDe(st.data).includes(st.faixa) || !cabe(st.data, st.faixa))) st.faixa = '';
   const qid = qtdPorId(), datas = datasDisponiveis(), apagadas = datas.some(d => !dataPossivel(d));
   const sub = total(), sinal = sinalDe(sub);
   corpo.innerHTML = `
@@ -560,7 +564,7 @@ function renderSacola(){
       <div class="chips" id="chips-data">${datas.map(d => {
         const [w, dm] = fmtData(d).split(', ');
         return `<button type="button" class="chip ${st.data===d?'on':''}" data-data="${d}" ${(desde && d < desde) || !dataPossivel(d) ? 'disabled' : ''}><small>${w}</small><b>${dm}</b></button>`; }).join('')}</div>
-      <div class="chips" style="margin-top:12px">${FAIXAS.map(f => `<button type="button" class="chip faixa ${st.faixa===f?'on':''}" data-faixa="${f}" ${st.data && !cabe(st.data, f) ? 'disabled' : ''}>${f}</button>`).join('')}</div>
+      <div class="chips" style="margin-top:12px">${(st.data ? faixasDe(st.data) : FAIXAS).map(f => `<button type="button" class="chip faixa ${st.faixa===f?'on':''}" data-faixa="${f}" ${st.data && !cabe(st.data, f) ? 'disabled' : ''}>${f}</button>`).join('')}</div>
       ${apagadas ? `<div style="font-size:.8rem;color:var(--gray);margin-top:8px">Dias apagados: não temos todos os itens da sacola para retirar nesse dia.</div>` : ''}
       <div class="erro-msg">Escolha o dia e a faixa de horário.</div>
     </div>
