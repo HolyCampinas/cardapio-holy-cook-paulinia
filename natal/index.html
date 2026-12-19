@@ -354,7 +354,8 @@ const qtdItem = id => st.sacola.filter(l => l.id === id).reduce((s, l) => s + l.
 const DIA_DA_FABRICA = '2026-12-23';
 const semLimite = (data, faixa) => !reaberto() && (data > DIA_DA_FABRICA || (data === DIA_DA_FABRICA && /^15/.test(faixa || '')));
 /* Fred, 19/12/2026: sem o estoque o cardápio NÃO libera data nenhuma (antes ficava sem limite).
-   Tenta 4 vezes (1s, 2s, 4s); se não vier, mostra aviso com "Tentar de novo". */
+   Tenta 4 vezes (1s, 2s, 4s), sem o cliente ver; se não vier, mostra "Sem estoque para encomenda no momento"
+   (Fred: "ou tem estoque ou não tem. Se o sistema não conseguir achar, não tem estoque"). */
 let DISP = null, DISP_FALHOU = false;
 const reSacola = () => { if (vista === 'sacola' && $('#folha-sacola').classList.contains('on')) renderSacola(); };
 function carregarDisp(tentativa = 1){
@@ -583,9 +584,7 @@ function renderSacola(){
 
     <div class="sec" id="s-data">
       <h4>Quando você vai retirar?</h4>
-      ${!DISP ? (DISP_FALHOU
-        ? `<div style="font-size:.9rem;color:var(--red);margin-bottom:10px">Não conseguimos conferir o estoque agora. <button type="button" class="chip" onclick="carregarDisp(); renderSacola()">Tentar de novo</button></div>`
-        : `<div style="font-size:.9rem;color:var(--gray);margin-bottom:10px">Conferindo o estoque…</div>`) : ''}
+      ${!DISP && DISP_FALHOU ? `<div style="font-size:.9rem;color:var(--red);margin-bottom:10px">Sem estoque para encomenda no momento.</div>` : ''}
       <div class="chips" id="chips-data">${datas.map(d => {
         const [w, dm] = fmtData(d).split(', ');
         return `<button type="button" class="chip ${st.data===d?'on':''}" data-data="${d}" ${(desde && d < desde) || !dataPossivel(d) ? 'disabled' : ''}><small>${w}</small><b>${dm}</b></button>`; }).join('')}</div>
