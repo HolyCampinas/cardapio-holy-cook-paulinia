@@ -268,7 +268,7 @@ const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1
 const conteudo = () => ({ content_type: 'product', content_ids: st.sacola.map(l => l.id), contents: st.sacola.map(l => ({ id: l.id, quantity: l.q })), num_items: st.sacola.reduce((n, l) => n + l.q, 0) });
 let checkoutMarcado = false;
 const INICIO_VENDAS = '2026-11-27';
-const ULTIMO_DIA_ENCOMENDA = '2026-12-22';   // reaberto em 17/12 (Fred), igual a Campinas: o prazo mostrado é sempre o dia de hoje; última retirada 23/12 12h–15h
+const ULTIMO_DIA_ENCOMENDA = '2026-12-23';   // Fred, 19/12/2026: retirada vai até 24/12 (12h–15h); dá para encomendar até 23/12. O prazo mostrado é sempre o dia de hoje
 const PEDIDO_DA_FABRICA = '2026-12-15';   // depois disso, encomenda nova só sai do estoque da loja (contagem + o que chega, ex.: 18/12)
 const reaberto = () => iso(new Date()) > PEDIDO_DA_FABRICA;
 const ULTIMA_DATA_ENTREGA = '2026-12-24';
@@ -516,7 +516,7 @@ function datasDisponiveis(){
   const out = [];
   const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
   let d = iso(amanha) > INICIO_VENDAS ? amanha : new Date(INICIO_VENDAS + 'T12:00');
-  while (iso(d) <= (reaberto() ? DIA_DA_FABRICA : ULTIMA_DATA_ENTREGA)){ if (d.getDay() !== 0) out.push(iso(d)); d = new Date(d); d.setDate(d.getDate() + 1); }
+  while (iso(d) <= ULTIMA_DATA_ENTREGA){ if (d.getDay() !== 0) out.push(iso(d)); d = new Date(d); d.setDate(d.getDate() + 1); }
   return out;
 }
 
@@ -557,7 +557,7 @@ function renderSacola(){
             ${l.presente ? `<div class="l-obs">${txtSacola(l)}</div>` : ''}
             ${l.obs ? `<div class="l-obs">Obs.: ${esc(l.obs)}</div>` : ''}
             ${it.desde && HOJE < it.desde ? `<div class="l-obs">A partir de ${curto(it.desde)}</div>` : ''}
-            ${qid[l.id] > maxAntes(l.id) ? `<div class="l-obs" style="color:var(--red)">${maxAntes(l.id) ? `Mais de ${maxAntes(l.id)} só` : 'Só'} para retirar em 23/12 (15h–18h) ou 24/12</div>` : ''}
+            ${qid[l.id] > maxAntes(l.id) ? `<div class="l-obs" style="color:var(--red)">${maxAntes(l.id) ? `Só temos ${maxAntes(l.id)} para encomenda` : 'Esgotado para encomenda'}</div>` : ''}
             <div class="l-preco">${brl(unit(l) * l.q)}</div></div>
           <div class="stepper"><button data-menos="${i}" aria-label="Menos">${l.q === 1 ? '🗑' : '−'}</button><span>${l.q}</span><button data-mais="${i}" aria-label="Mais">+</button></div>
         </div>`; }).join('')}
