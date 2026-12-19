@@ -256,12 +256,12 @@ const VISITANTE = (() => { try { let v = localStorage.getItem('holy-visitante');
    no WhatsApp. Chegou com o fbclid da Meta (agora ou antes, neste navegador) ou abriu dentro do
    Instagram/Facebook = anúncio; senão = WhatsApp. */
 const ORIGEM = (() => { try { return new URLSearchParams(location.search).has('fbclid') || localStorage.getItem('holy-fbc') || /FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent || '') ? 'anuncio' : 'whatsapp'; } catch (e) { return 'whatsapp'; } })();
-const funil = etapa => {
+const funil = (etapa, extra) => {
   try {
     const k = 'holy-funil-' + etapa + '-' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
     if (!VISITANTE || localStorage.getItem(k)) return;
     localStorage.setItem(k, '1');
-    fetch(FUNIL, { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ loja: LOJA.nome, v: VISITANTE, etapa, origem: ORIGEM }) }).catch(() => {});
+    fetch(FUNIL, { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify(Object.assign({ loja: LOJA.nome, v: VISITANTE, etapa, origem: ORIGEM }, extra)) }).catch(() => {});
   } catch (e) {}
 };
 const cookie = n => (document.cookie.match('(?:^|; )' + n + '=([^;]*)') || [])[1] || '';
@@ -537,6 +537,16 @@ function renderSacola(){
   if (st.data && !dataPossivel(st.data)) st.data = '';
   if (st.data && st.faixa && (!faixasDe(st.data).includes(st.faixa) || !cabe(st.data, st.faixa))) st.faixa = '';
   const qid = qtdPorId(), datas = datasDisponiveis(), apagadas = datas.some(d => !dataPossivel(d));
+  /* Funil (Fred, 19/12/2026): o estoque apagou dia de retirada? sem_dia = todos; dia_bloqueado = algum.
+     Vai junto quais produtos faltaram. Só depois que o estoque carregou (sem ele nada é apagado). */
+  if (DISP) {
+    const validas = datas.filter(d => !(desde && d < desde) && faixasDe(d).length);
+    const barradas = validas.filter(d => !dataPossivel(d));
+    if (barradas.length) {
+      const faltam = Object.keys(qid).filter(id => barradas.some(d => faixasDe(d).every(f => qid[id] > limite(id, d, f))));
+      funil(barradas.length === validas.length ? 'sem_dia' : 'dia_bloqueado', { itens: faltam });
+    }
+  }
   const sub = total(), sinal = sinalDe(sub);
   corpo.innerHTML = `
     <div class="sec">
